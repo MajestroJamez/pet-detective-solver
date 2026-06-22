@@ -4,9 +4,12 @@ import javafx.concurrent.Service;
 import javafx.concurrent.Task;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.Map;
 
 public class MainService extends Service<String> {
     private static final String PICK = "P";
@@ -18,6 +21,8 @@ public class MainService extends Service<String> {
     private final Integer dfsAfter;
     private boolean alreadySorted = false;
     private Integer numberOfActionNodes;
+
+    private final Map<String, Integer> bestRemainingPerConfig = new HashMap<>();
 
     public MainService(String[][] nodeMap, DirectionNode[][] directionMap, Integer maxMoves, Integer dfsAfter) {
         this.directionMap = directionMap;
@@ -155,7 +160,21 @@ public class MainService extends Service<String> {
         newState.incrementDoneMoves();
     }
 
+    private boolean isBest(SolvingState newState) {
+        String key = newState.getPosX() + ":" + newState.getPosY() + ":" + Arrays.deepToString(newState.getNodeMap());
+        Integer bestSoFar = bestRemainingPerConfig.get(key);
+        if (bestSoFar != null && bestSoFar >= newState.getRemainingMoves()) {
+            return false;
+        }
+        bestRemainingPerConfig.put(key, newState.getRemainingMoves());
+        return true;
+    }
+
     private void addToBuffer(SolvingState newState) {
+        if (!isBest(newState)) {
+            return;
+        }
+
         if (newState.getMovesDone() > dfsAfter) {
             //DFS
             buffer.push(newState);
